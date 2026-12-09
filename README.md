@@ -1,4 +1,4 @@
-# 《战地风云6》配音切换工具
+# BF6 Voice Switcher
 
 > 本项目与 EA、DICE、Steam 无任何隶属关系，仅供个人学习使用。
 
@@ -151,45 +151,6 @@ GstAudio.AudioLanguage <DepotId>
 
 ---
 
-## 构建与发布
-
-### 本地构建
-
-需要 .NET 10 SDK（或更新版本）：
-
-```powershell
-dotnet build "BF6 Voice Switcher.csproj" -c Release
-```
-
-### 打包发布
-
-`Properties/PublishProfiles/` 下提供两个发布配置，按目标机器选择：
-
-| 配置 | 目标机器要求 | 体积（约） | 适用场景 |
-| --- | --- | --- | --- |
-| `win-x64-selfcontained` | 无需安装 .NET | ~65 MB | 分发给普通玩家（推荐） |
-| `win-x64-frameworkdependent` | 需 .NET 10 Desktop Runtime | ~12 MB | 自己用 / 已装运行时 |
-
-一键发布（自动清理旧产物、附带 `README.md`/`LICENSE`、生成 zip）：
-
-```powershell
-pwsh .\publish.ps1                          # 默认：自包含单文件
-pwsh .\publish.ps1 -Mode frameworkdependent # 依赖运行时
-pwsh .\publish.ps1 -Version 1.2.0           # 指定版本号
-```
-
-输出位于 `bin\publish\<模式>-<版本>\` 及同名 `.zip`。
-
-> 注意：WPF **不支持裁剪**，发布配置中 `PublishTrimmed` 必须保持 `false`（否则 XAML/反射会出问题）；
-> `EnableCompressionInSingleFile` 只适用于自包含模式。
-
-### 版本号与应用清单
-
-- 版本号在 `BF6 Voice Switcher.csproj` 的 `<Version>`，发布时可用 `-p:Version=x.y.z` 覆盖。
-- `app.manifest` 已启用高 DPI（PerMonitorV2）、长路径感知（>260 字符）与 Common Controls 视觉样式。
-
----
-
 ## 第三方组件
 
 | 组件 | 用途 | 许可 |
@@ -209,7 +170,7 @@ pwsh .\publish.ps1 -Version 1.2.0           # 指定版本号
 
 本项目以 **GNU General Public License v2.0（GPL-2.0）** 发布，完整许可证文本见根目录 [LICENSE](LICENSE)。
 
-你可以自由使用、修改和分发本程序，但再分发时须遵守 GPL-2.0：提供完整的对应源码、保留版权与许可声明，并以相同许可证分发衍生作品。由于项目内嵌的 DepotDownloader 本身即为 GPL-2.0，整体采用 GPL-2.0 与之一致。
+你可以自由使用、修改和分发本程序，但再分发时须遵守 GPL-2.0：提供完整的对应源码、保留版权与许可声明，并以相同许可证分发衍生作品。
 
 ---
 

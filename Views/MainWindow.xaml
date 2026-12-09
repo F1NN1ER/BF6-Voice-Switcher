@@ -209,5 +209,32 @@
                     TextWrapping="Wrap" />
             </StackPanel>
         </GroupBox>
+
+        <Grid Margin="0,10,0,0">
+            <TextBlock
+                HorizontalAlignment="Left"
+                FontSize="12"
+                Foreground="Gray">
+                <Run Text="作者：" />
+                <Hyperlink
+                    NavigateUri="https://space.bilibili.com/93654843"
+                    RequestNavigate="ExternalLink_RequestNavigate"
+                    ToolTip="https://space.bilibili.com/93654843">
+                    F1NN1ER
+                </Hyperlink>
+            </TextBlock>
+
+            <TextBlock
+                HorizontalAlignment="Right"
+                FontSize="12"
+                Foreground="Gray">
+                <Run Text="版本 v" />
+                <Hyperlink
+                    x:Name="VersionLink"
+                    NavigateUri="https://github.com/F1NN1ER/BF6-Voice-Switcher"
+                    RequestNavigate="ExternalLink_RequestNavigate"
+                    ToolTip="https://github.com/F1NN1ER/BF6-Voice-Switcher" />
+            </TextBlock>
+        </Grid>
     </StackPanel>
 </Window>

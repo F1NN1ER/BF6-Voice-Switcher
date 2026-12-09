@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using Microsoft.Win32;
 
 namespace BF6_Voice_Switcher
@@ -65,11 +69,33 @@ namespace BF6_Voice_Switcher
         {
             InitializeComponent();
 
+            VersionLink.Inlines.Add(new Run(GetDisplayVersion()));
+
             InitVoiceLanguageOptions();
             InitLanguagePackList();
 
             // 界面语言、已安装配音包、游戏 DLC 等派生信息统一在点击「确定」后加载。
             ResetDerivedDisplays();
+        }
+
+        /// <summary>
+        /// 读取程序集版本号用于界面展示；优先使用信息性版本（去掉 +提交哈希 之类的元数据）。
+        /// </summary>
+        private static string GetDisplayVersion()
+        {
+            var assembly = typeof(MainWindow).Assembly;
+
+            var informational = assembly
+                .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion;
+            if (!string.IsNullOrWhiteSpace(informational))
+            {
+                int plusIndex = informational.IndexOf('+');
+                return plusIndex >= 0 ? informational[..plusIndex] : informational;
+            }
+
+            var version = assembly.GetName().Version;
+            return version is null ? "1.0.0" : version.ToString(3);
         }
 
         /// <summary>
@@ -1091,6 +1117,23 @@ namespace BF6_Voice_Switcher
         {
             VoiceLanguageHintText.Text = message;
             MessageBox.Show(this, message, title, MessageBoxButton.OK, icon);
+        }
+
+        /// <summary>
+        /// 点击底部的外部链接（作者主页、版本仓库等）时，用系统默认浏览器打开。
+        /// </summary>
+        private void ExternalLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            }
+            catch
+            {
+                // 打开浏览器失败时忽略，避免影响主功能。
+            }
+
+            e.Handled = true;
         }
     }
 
