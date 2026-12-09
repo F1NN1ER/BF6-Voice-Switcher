@@ -1,0 +1,53 @@
+# ===== 构建产物 =====
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ll]og/
+[Ll]ogs/
+*.log
+
+# ===== Visual Studio / Rider =====
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.slnx.user
+*.rsuser
+
+# ===== 测试与覆盖率 =====
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+coverage*.xml
+coverage*.json
+
+# ===== NuGet =====
+*.nupkg
+*.snupkg
+packages/
+!packages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ===== 发布输出 =====
+publish/
+Publish/
+
+# ===== 杂项 =====
+*.tmp
+*.temp
+*.cache
+*.bak
+*.orig
+*.rej
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/

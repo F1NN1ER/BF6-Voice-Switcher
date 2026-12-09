@@ -1,0 +1,213 @@
+<Window
+    x:Class="BF6_Voice_Switcher.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:BF6_Voice_Switcher"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="《战地风云6》配音切换工具"
+    Width="760"
+    ResizeMode="NoResize"
+    SizeToContent="Height"
+    WindowStartupLocation="CenterScreen"
+    mc:Ignorable="d">
+    <StackPanel Margin="12">
+        <GroupBox Padding="8" Header="第一步：选择游戏根目录">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox
+                        x:Name="GamePathTextBox"
+                        Grid.Column="0"
+                        Height="24"
+                        VerticalContentAlignment="Center"
+                        ToolTip="可直接粘贴《战地风云6》游戏根目录路径" />
+
+                    <Button
+                        x:Name="SelectFolderButton"
+                        Grid.Column="1"
+                        Margin="6,0,0,0"
+                        Padding="10,2"
+                        Click="SelectFolder_Click"
+                        Content="选择目录..." />
+
+                    <Button
+                        x:Name="ScanButton"
+                        Grid.Column="2"
+                        Margin="6,0,0,0"
+                        Padding="18,2"
+                        Click="Scan_Click"
+                        Content="扫描" />
+
+                    <Button
+                        x:Name="DetectButton"
+                        Grid.Column="3"
+                        Margin="6,0,0,0"
+                        Padding="18,2"
+                        Click="Detect_Click"
+                        Content="确定" />
+                </Grid>
+
+                <TextBlock
+                    x:Name="StatusText"
+                    Margin="0,8,0,0"
+                    Text="请选择或粘贴游戏根目录，然后点击右侧「确定」。"
+                    TextWrapping="Wrap" />
+
+                <TextBlock
+                    x:Name="DlcListText"
+                    Margin="0,6,0,0"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox
+            MinHeight="90"
+            Margin="0,12,0,0"
+            Padding="8"
+            Header="第二步：下载音频文件">
+            <StackPanel>
+                <TextBlock
+                    Margin="0,0,0,6"
+                    Foreground="Gray"
+                    Text="可下载的语言包：" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <ListView
+                        x:Name="LanguagePackList"
+                        Grid.Column="0"
+                        Height="150"
+                        BorderBrush="#FFD0D0D0"
+                        SelectionChanged="LanguagePackList_SelectionChanged">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn
+                                    Width="200"
+                                    DisplayMemberBinding="{Binding Name}"
+                                    Header="语言" />
+                                <GridViewColumn
+                                    Width="100"
+                                    DisplayMemberBinding="{Binding DepotId}"
+                                    Header="Depot ID" />
+                                <GridViewColumn Width="90" Header="界面语言">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontWeight="Bold"
+                                                Foreground="Green"
+                                                Text="{Binding InterfaceMark}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Width="90" Header="已安装配音">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock HorizontalAlignment="Center" Text="{Binding InstalledMark}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <StackPanel
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Top">
+                        <Button
+                            x:Name="DownloadVoicePackButton"
+                            Padding="10,4"
+                            Click="DownloadVoicePack_Click"
+                            Content="下载配音包" />
+                        <Button
+                            x:Name="DeleteVoicePackButton"
+                            Margin="0,6,0,0"
+                            Padding="10,4"
+                            Click="DeleteVoicePack_Click"
+                            Content="删除配音包" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox
+            MinHeight="90"
+            Margin="0,12,0,0"
+            Padding="8"
+            Header="第三步：修改音频配置">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Text="修改配音语言：" />
+                    <ComboBox
+                        x:Name="VoiceLanguageComboBox"
+                        Width="320"
+                        Height="26"
+                        VerticalContentAlignment="Center"
+                        SelectionChanged="VoiceLanguageComboBox_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="50" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Code}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding DepotId}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button
+                        x:Name="ConfirmVoiceLanguageButton"
+                        Height="26"
+                        Margin="8,0,0,0"
+                        Padding="14,2"
+                        VerticalAlignment="Center"
+                        Click="ConfirmVoiceLanguage_Click"
+                        Content="确认" />
+
+                    <Button
+                        x:Name="RestoreDefaultVoiceLanguageButton"
+                        Height="26"
+                        Margin="6,0,0,0"
+                        Padding="14,2"
+                        VerticalAlignment="Center"
+                        Click="RestoreDefaultVoiceLanguage_Click"
+                        Content="恢复默认" />
+
+                    <Button
+                        x:Name="ClearBackupButton"
+                        Height="26"
+                        Margin="6,0,0,0"
+                        Padding="14,2"
+                        VerticalAlignment="Center"
+                        Click="ClearBackup_Click"
+                        Content="清空备份"
+                        ToolTip="将备份文件夹（/bak）移入回收站，可在回收站还原" />
+                </StackPanel>
+                <TextBlock
+                    x:Name="VoiceLanguageHintText"
+                    Margin="0,8,0,0"
+                    Foreground="Gray"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </GroupBox>
+    </StackPanel>
+</Window>
