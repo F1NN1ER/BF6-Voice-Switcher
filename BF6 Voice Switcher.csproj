@@ -8,6 +8,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
+
+    <!-- 程序集/文件版本与显示信息（发布时可用 -p:Version=x.y.z 覆盖） -->
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>BF6 配音切换工具</Product>
+    <AssemblyTitle>BF6 Voice Switcher</AssemblyTitle>
+    <Description>《战地风云6》多语言配音切换与配音包管理工具</Description>
+
+    <!-- 自定义应用清单：高 DPI（PerMonitorV2）+ 长路径感知 + 视觉样式 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
     <!-- 并入的 DepotDownloader 源码原本未启用 nullable，这里屏蔽其可空性警告 -->
     <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8620;CS8625;CS8767</NoWarn>
   </PropertyGroup>
