@@ -2,7 +2,7 @@
 
 > 本项目与 EA、DICE、Steam 无任何隶属关系，仅供个人学习使用。
 
-一个面向 Steam 版《战地风云6》的配音切换工具，用于在**中/英/日/韩等多种配音语言**之间切换，并可直接下载、删除对应的配音包。
+一个面向《战地风云6》（Steam / EA 版）的配音切换工具，用于在**中/英/日/韩等多种配音语言**之间切换，并可直接下载、删除对应的配音包。
 
 界面基于 WPF（.NET 10），下载引擎内嵌 [DepotDownloader](https://github.com/SteamRE/DepotDownloader) ，无需单独安装命令行程序。
 
@@ -16,7 +16,7 @@
 
 - 点击 **「选择目录…」** 手动选择，或点击 **「扫描」** 自动探测游戏目录：
   - **Steam 版**：读取各 Steam 库的 `appmanifest_*.acf`，并在库的 `common` 下查找 `bf6.exe`；
-  - **EA 版**：读取注册表 `EA Games\<标题>` 的 `Install Dir`、卸载项的 `InstallLocation`、EA 默认安装目录 `%ProgramFiles%\EA Games`，最后浅层扫描固定盘查找 `bf6.exe`。
+  - **EA 版**：读取注册表 `EA Games\<标题>` 的 `Install Dir` 与 `Locale`（界面语言）、卸载项的 `InstallLocation`、EA 默认安装目录 `%ProgramFiles%\EA Games`，最后浅层扫描固定盘查找 `bf6.exe`。
 - 点击 **「确定」** 校验路径，校验通过后会加载：
   - 已安装的 DLC（禁区冲突 / 多人游戏 / 单人游戏）；
   - 当前游戏界面语言；
@@ -135,8 +135,9 @@ GstAudio.AudioLanguage <DepotId>
 
 **Q：我是 EA 平台下载的《战地风云6》，能用吗？**
 - 第一步「扫描」已支持 EA 平台定位（注册表 / 卸载项 / EA 默认目录 / 浅层全盘），也可手动选择目录；
-- **「下载/更新配音包」依赖 Steam Depot，需要 Steam 版与 Steam 账号授权，EA 版无法用它下载/更新配音包**；
-- EA 版仍可正常识别已安装配音，并修改 `GstAudio.AudioLanguage`（前提是对应配音文件已存在）。
+- 界面语言：Steam 版读 `appmanifest` 的 `UserConfig.language`，EA 版读注册表 `EA Games\<标题>` 的 `Locale`（如 `en_US`、`zh_CN`）；
+- **「下载/更新配音包」与本地安装平台无关**：配音包是 Steam Depot 内容，只要用**拥有《战地风云6》的 Steam 账号**登录即可下载/更新（EA 版同样适用）；
+- EA 版也可正常识别已安装配音，并修改 `GstAudio.AudioLanguage`（前提是对应配音文件已存在）。
 
 **Q：修改配音语言时提示无法写入设置目录？**
 通常是权限或受控文件夹访问导致。可尝试**右键以管理员身份运行**，或检查 Windows 安全中心／OneDrive 是否锁定了该目录。

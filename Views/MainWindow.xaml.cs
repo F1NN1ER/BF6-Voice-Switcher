@@ -58,6 +58,52 @@ namespace BF6_Voice_Switcher
             ["vietnamese"] = "越南语",
         };
 
+        /// <summary>EA App 注册表 Locale/Language（如 en_US、zh_CN）→ 中文界面语言名。</summary>
+        private static readonly Dictionary<string, string> EaLocaleChineseNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en_us"] = "英语",
+            ["en_gb"] = "英语",
+            ["english"] = "英语",
+            ["en"] = "英语",
+            ["zh_cn"] = "简体中文",
+            ["zh_hans"] = "简体中文",
+            ["schinese"] = "简体中文",
+            ["zh_tw"] = "繁体中文",
+            ["zh_hk"] = "繁体中文",
+            ["zh_hant"] = "繁体中文",
+            ["tchinese"] = "繁体中文",
+            ["ja_jp"] = "日语",
+            ["japanese"] = "日语",
+            ["ja"] = "日语",
+            ["ko_kr"] = "韩语",
+            ["korean"] = "韩语",
+            ["ko"] = "韩语",
+            ["fr_fr"] = "法语",
+            ["french"] = "法语",
+            ["fr"] = "法语",
+            ["de_de"] = "德语",
+            ["german"] = "德语",
+            ["de"] = "德语",
+            ["es_es"] = "西班牙语（西班牙）",
+            ["spanish"] = "西班牙语（西班牙）",
+            ["es"] = "西班牙语（西班牙）",
+            ["es_mx"] = "西班牙语（拉丁美洲）",
+            ["es_419"] = "西班牙语（拉丁美洲）",
+            ["it_it"] = "意大利语",
+            ["italian"] = "意大利语",
+            ["it"] = "意大利语",
+            ["pl_pl"] = "波兰语",
+            ["polish"] = "波兰语",
+            ["pl"] = "波兰语",
+            ["pt_br"] = "葡萄牙语（巴西）",
+            ["brazilian"] = "葡萄牙语（巴西）",
+            ["pt"] = "葡萄牙语（巴西）",
+            ["ar_sa"] = "阿拉伯语",
+            ["ar_ae"] = "阿拉伯语",
+            ["arabic"] = "阿拉伯语",
+            ["ar"] = "阿拉伯语",
+        };
+
         public MainWindow()
         {
             InitializeComponent();
@@ -130,6 +176,9 @@ namespace BF6_Voice_Switcher
 
         /// <summary>判定“配音已安装”时单语言 cas 的最小合计体积，用于排除文本包/占位包。</summary>
         private const long MinVoiceCasBytes = 100L * 1024 * 1024; // 100 MiB
+
+        /// <summary>《战地风云6》的 Steam App ID；EA 版没有 Steam 清单时用它在 Steam 上下载配音 Depot。</summary>
+        private const string Battlefield6SteamAppId = "2807960";
 
         /// <summary>
         /// 构建语言包列表；<paramref name="uiLanguage"/> 为当前界面语言的中文名，命中项在「界面语言」列打勾；
@@ -245,6 +294,39 @@ namespace BF6_Voice_Switcher
         }
 
         /// <summary>
+        /// 当前界面语言的中文名：优先读取 Steam ACF；EA 版没有 ACF 时回退到 EA App 注册表的 Locale。
+        /// </summary>
+        private string GetCurrentInterfaceLanguageChineseName(string gameRoot)
+        {
+            var fromSteam = GetInterfaceLanguageChineseName(_currentGame);
+            return string.IsNullOrEmpty(fromSteam)
+                ? GetEaInterfaceLanguageChineseName(gameRoot)
+                : fromSteam;
+        }
+
+        /// <summary>
+        /// EA 版界面语言：读取 EA App 为《战地风云6》写入的注册表 Locale/Language（如 zh_CN、en_US）。
+        /// 读不到或无法映射时返回空串。
+        /// </summary>
+        private static string GetEaInterfaceLanguageChineseName(string gameRoot)
+        {
+            try
+            {
+                if (!EaGameLocator.TryGetLocale(gameRoot, out var locale))
+                {
+                    return string.Empty;
+                }
+
+                var key = (locale ?? string.Empty).Trim().Replace('-', '_').ToLowerInvariant();
+                return EaLocaleChineseNames.TryGetValue(key, out var zh) ? zh : string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        /// <summary>
         /// 「删除配音包」按钮：把所选语言的配音包目录移入回收站（可还原）。
         /// 不允许删除当前界面语言对应的配音包；界面语言为繁体中文/阿拉伯语时不能删除其依赖的英文配音包。
         /// </summary>
@@ -264,7 +346,7 @@ namespace BF6_Voice_Switcher
             if (option.IsInterfaceLanguage)
             {
                 ShowInfo(
-                    $"「{option.Name}」是当前界面语言，不能删除该配音包。\n如确需删除，请先在 Steam 中把界面语言切换为其它语言。",
+                    $"「{option.Name}」是当前界面语言，不能删除该配音包。\n如确需删除，请先在 Steam / EA App 中把界面语言切换为其它语言。",
                     "无法删除",
                     MessageBoxImage.Warning);
                 return;
@@ -272,6 +354,15 @@ namespace BF6_Voice_Switcher
 
             // 繁体中文、阿拉伯语的配音包实际使用英文配音包，因此这两者作为界面语言时不能删除英文配音包。
             var uiLanguage = GetInterfaceLanguageChineseName(_currentGame);
+            if (string.IsNullOrEmpty(uiLanguage))
+            {
+                var rootForLanguage = GetCurrentGameRoot();
+                if (rootForLanguage != null)
+                {
+                    uiLanguage = GetEaInterfaceLanguageChineseName(rootForLanguage);
+                }
+            }
+
             if (string.Equals(option.Name, "英语", StringComparison.Ordinal)
                 && (string.Equals(uiLanguage, "繁体中文", StringComparison.Ordinal)
                     || string.Equals(uiLanguage, "阿拉伯语", StringComparison.Ordinal)))
@@ -398,14 +489,9 @@ namespace BF6_Voice_Switcher
             }
 
             var gameRoot = GetCurrentGameRoot();
-            if (gameRoot == null || _currentGame == null)
+            if (gameRoot == null)
             {
-                ShowInfo(
-                    "未获取到该游戏的 Steam 元数据。\n\n"
-                    + "配音包下载/更新依赖 Steam Depot，需要 Steam 版《战地风云6》与拥有该游戏的 Steam 账号授权；"
-                    + "若为 EA 平台安装的版本，无法使用此功能（仍可手动选择游戏根目录后修改配音语言）。",
-                    "无法下载",
-                    MessageBoxImage.Warning);
+                ShowInfo("请先在第一步选择并「确定」《战地风云6》游戏根目录，再下载配音包。", "无法下载", MessageBoxImage.Warning);
                 return;
             }
 
@@ -414,7 +500,12 @@ namespace BF6_Voice_Switcher
                 return;
             }
 
-            if (!uint.TryParse(_currentGame.AppId, out var appId) || !uint.TryParse(option.DepotId, out var depotId))
+            // 配音包是 Steam Depot 内容，与本地安装方式无关：EA 版同样可以登录
+            // 拥有《战地风云6》的 Steam 账号下载。没有 Steam 清单时使用固定的 App ID。
+            var appIdText = string.IsNullOrEmpty(_currentGame?.AppId)
+                ? Battlefield6SteamAppId
+                : _currentGame!.AppId;
+            if (!uint.TryParse(appIdText, out var appId) || !uint.TryParse(option.DepotId, out var depotId))
             {
                 ShowInfo("缺少有效的 App ID 或 Depot ID，无法下载。", "无法下载", MessageBoxImage.Warning);
                 return;
@@ -942,14 +1033,14 @@ namespace BF6_Voice_Switcher
             }
             else
             {
-                DlcListText.Text = "未在 Steam 库中找到该游戏的元数据（可能通过 EA 平台安装），无法显示 Steam DLC。";
+                DlcListText.Text = "未在 Steam 库中找到该游戏的元数据，无法显示 Steam DLC。";
             }
 
             // 已安装配音包：按游戏目录特征扫描，在「已安装配音包」列打勾。
-            // 界面语言：依据 Steam ACF 的 UserConfig.language 打勾。
+            // 界面语言：Steam 版读 ACF 的 UserConfig.language；EA 版读 EA App 注册表的 Locale。
             var installedVoiceCodes = DetectInstalledVoicePacks(path);
             LanguagePackList.ItemsSource = BuildLanguagePackList(
-                GetInterfaceLanguageChineseName(_currentGame),
+                GetCurrentInterfaceLanguageChineseName(path),
                 installedVoiceCodes);
             UpdateLanguagePackButtons();
 

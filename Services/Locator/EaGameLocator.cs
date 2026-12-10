@@ -23,6 +23,9 @@ namespace BF6_Voice_Switcher.Services.Locator
     {
         private static readonly string[] InstallDirValueNames = { "Install Dir", "InstallDir", "GAMEDIR", "InstallLocation" };
 
+        /// <summary>EA App 记录游戏界面语言的注册表值名（现代游戏用 Locale，如 en_US / zh_CN）。</summary>
+        private static readonly string[] LocaleValueNames = { "Locale", "Language", "LANGUAGE" };
+
         private static readonly string[] GameKeyPaths =
         {
             @"SOFTWARE\EA Games",
@@ -50,6 +53,112 @@ namespace BF6_Voice_Switcher.Services.Locator
                 .GroupBy(r => SafeFullPath(r.GameRoot), StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
                 .ToList();
+        }
+
+        /// <summary>
+        /// 读取 EA 平台为指定游戏根目录记录的界面语言（注册表 Locale/Language，如 en_US、zh_CN）。
+        /// 找不到返回 false。仅查注册表、不做目录扫描，开销很小。
+        /// </summary>
+        public static bool TryGetLocale(string gameRoot, out string locale)
+        {
+            locale = "";
+            string normalized;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(gameRoot))
+                {
+                    return false;
+                }
+
+                normalized = Path.GetFullPath(gameRoot).TrimEnd('\\', '/');
+            }
+            catch
+            {
+                return false;
+            }
+
+            var nameFallback = "";
+
+            foreach (var keyPath in GameKeyPaths)
+            {
+                foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+                {
+                    try
+                    {
+                        using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                        using var gamesKey = baseKey.OpenSubKey(keyPath);
+                        if (gamesKey == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (var subName in gamesKey.GetSubKeyNames())
+                        {
+                            using var gameKey = gamesKey.OpenSubKey(subName);
+                            if (gameKey == null)
+                            {
+                                continue;
+                            }
+
+                            var found = ReadLocale(gameKey);
+                            if (string.IsNullOrWhiteSpace(found))
+                            {
+                                continue;
+                            }
+
+                            var dir = ReadInstallDir(gameKey);
+                            if (dir != null)
+                            {
+                                try
+                                {
+                                    var candidate = Path.GetFullPath(dir).TrimEnd('\\', '/');
+                                    if (string.Equals(candidate, normalized, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        locale = found;
+                                        return true;
+                                    }
+                                }
+                                catch
+                                {
+                                    // 路径非法时忽略
+                                }
+                            }
+
+                            // 兜底：Install Dir 为空或不匹配时，按游戏标题找“Battlefield”项。
+                            if (nameFallback.Length == 0
+                                && subName.IndexOf("battlefield", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                nameFallback = found;
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // 忽略注册表读取失败（权限/视图不存在等）
+                    }
+                }
+            }
+
+            if (nameFallback.Length > 0)
+            {
+                locale = nameFallback;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string ReadLocale(RegistryKey key)
+        {
+            foreach (var name in LocaleValueNames)
+            {
+                if (key.GetValue(name) is string raw && !string.IsNullOrWhiteSpace(raw))
+                {
+                    return raw.Trim();
+                }
+            }
+
+            return "";
         }
 
         private static void TryAddFromRegistry(List<EaGameInfo> results)
