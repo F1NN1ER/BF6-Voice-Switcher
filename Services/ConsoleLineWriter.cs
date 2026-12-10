@@ -3,7 +3,9 @@ using System.Text;
 
 namespace BF6_Voice_Switcher.Services
 {
-    /// <summary>把 Console 输出按行转发给界面的 TextWriter（线程安全）。</summary>
+    /// <summary>
+    /// 把 Console 输出按行转发给界面的 TextWriter（线程安全）。
+    /// </summary>
     internal sealed class ConsoleLineWriter : TextWriter
     {
         private readonly Action<string> _onLine;

@@ -8,10 +8,14 @@ namespace BF6_Voice_Switcher
     /// </summary>
     internal static class GameProcess
     {
-        /// <summary>游戏主进程名（不含 .exe，比较不区分大小写）。</summary>
+        /// <summary>
+        /// 游戏主进程名（不含 .exe，比较不区分大小写）。
+        /// </summary>
         private static readonly string[] ProcessNames = { "bf6" };
 
-        /// <summary>是否有游戏进程正在运行。</summary>
+        /// <summary>
+        /// 是否有游戏进程正在运行。
+        /// </summary>
         public static bool IsRunning()
         {
             foreach (var name in ProcessNames)
