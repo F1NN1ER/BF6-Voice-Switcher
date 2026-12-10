@@ -26,21 +26,35 @@ namespace BF6_Voice_Switcher
         private const string SinglePlayerProfile = "PROFSAVE_profile";
         private const string MultiplayerProfile = "PROFSAVEbf6mp_profile";
 
+        /// <summary>设置目录下可能的平台子目录，按优先级排列（steam 优先，其次 ea、origin）。</summary>
+        private static readonly string[] PlatformSubfolders = { "steam", "ea", "origin" };
+
         /// <summary>
-        /// 战地6设置目录：文档\Battlefield 6\settings\steam。
-        /// 依次尝试「我的文档」、用户目录\Documents、OneDrive\Documents，返回第一个存在的。
+        /// 战地6设置目录：文档\Battlefield 6\settings\{平台}。
+        /// 先按平台优先级（steam → ea → origin），每个平台依次尝试「我的文档」、
+        /// 用户目录\Documents、OneDrive\Documents，返回第一个存在的；都不存在时返回
+        /// 我的文档\Battlefield 6\settings\steam 作为默认提示路径。
         /// </summary>
         public static string GetSettingsDirectory()
         {
             var myDocs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-            var candidates = new[]
+            var roots = new[]
             {
-                Path.Combine(myDocs, "Battlefield 6", "settings", "steam"),
-                Path.Combine(userProfile, "Documents", "Battlefield 6", "settings", "steam"),
-                Path.Combine(userProfile, "OneDrive", "Documents", "Battlefield 6", "settings", "steam"),
+                Path.Combine(myDocs, "Battlefield 6", "settings"),
+                Path.Combine(userProfile, "Documents", "Battlefield 6", "settings"),
+                Path.Combine(userProfile, "OneDrive", "Documents", "Battlefield 6", "settings"),
             };
+
+            var candidates = new List<string>(roots.Length * PlatformSubfolders.Length);
+            foreach (var platform in PlatformSubfolders)
+            {
+                foreach (var root in roots)
+                {
+                    candidates.Add(Path.Combine(root, platform));
+                }
+            }
 
             foreach (var candidate in candidates)
             {

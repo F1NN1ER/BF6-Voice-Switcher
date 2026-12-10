@@ -14,7 +14,9 @@
 
 ### 第一步：选择游戏根目录
 
-- 点击 **「选择目录…」** 手动选择，或点击 **「扫描」** 自动探测 Steam 库中的游戏目录。
+- 点击 **「选择目录…」** 手动选择，或点击 **「扫描」** 自动探测游戏目录：
+  - **Steam 版**：读取各 Steam 库的 `appmanifest_*.acf`，并在库的 `common` 下查找 `bf6.exe`；
+  - **EA 版**：读取注册表 `EA Games\<标题>` 的 `Install Dir`、卸载项的 `InstallLocation`、EA 默认安装目录 `%ProgramFiles%\EA Games`，最后浅层扫描固定盘查找 `bf6.exe`。
 - 点击 **「确定」** 校验路径，校验通过后会加载：
   - 已安装的 DLC（禁区冲突 / 多人游戏 / 单人游戏）；
   - 当前游戏界面语言；
@@ -105,6 +107,8 @@
 └── PROFSAVEbf6mp_profile     # 多人
 ```
 
+通过 EA 平台安装的版本位于同级的 `settings\ea\`（程序会依次尝试 `steam` → `ea` → `origin`）。
+
 程序会依次尝试「我的文档」、`%USERPROFILE%\Documents`、`OneDrive\Documents` 下的对应路径。
 
 本工具只会修改其中的一行：
@@ -127,7 +131,12 @@ GstAudio.AudioLanguage <DepotId>
 请确认选择的是**游戏根目录**（该目录下应有 `bf6.exe`），而不是 `Data` 或 `steamapps` 等子目录。
 
 **Q：点「扫描」找不到游戏？**
-自动扫描依赖 Steam 元数据。若游戏未通过 Steam 安装、或 Steam 库位置特殊，请手动选择目录。
+自动扫描会先查 Steam 元数据，再查 EA 平台线索（注册表 `Install Dir`、卸载项 `InstallLocation`、EA 默认目录、浅层全盘扫描）。若仍找不到（例如安装在很深的自定义目录、或库位置特殊），请手动选择游戏根目录。
+
+**Q：我是 EA 平台下载的《战地风云6》，能用吗？**
+- 第一步「扫描」已支持 EA 平台定位（注册表 / 卸载项 / EA 默认目录 / 浅层全盘），也可手动选择目录；
+- **「下载/更新配音包」依赖 Steam Depot，需要 Steam 版与 Steam 账号授权，EA 版无法用它下载/更新配音包**；
+- EA 版仍可正常识别已安装配音，并修改 `GstAudio.AudioLanguage`（前提是对应配音文件已存在）。
 
 **Q：修改配音语言时提示无法写入设置目录？**
 通常是权限或受控文件夹访问导致。可尝试**右键以管理员身份运行**，或检查 Windows 安全中心／OneDrive 是否锁定了该目录。

@@ -407,7 +407,12 @@ namespace BF6_Voice_Switcher
             var gameRoot = GetCurrentGameRoot();
             if (gameRoot == null || _currentGame == null)
             {
-                ShowInfo("请先在第一步选择并「确定」《战地风云6》游戏根目录，再下载配音包。", "无法下载", MessageBoxImage.Warning);
+                ShowInfo(
+                    "未获取到该游戏的 Steam 元数据。\n\n"
+                    + "配音包下载/更新依赖 Steam Depot，需要 Steam 版《战地风云6》与拥有该游戏的 Steam 账号授权；"
+                    + "若为 EA 平台安装的版本，无法使用此功能（仍可手动选择游戏根目录后修改配音语言）。",
+                    "无法下载",
+                    MessageBoxImage.Warning);
                 return;
             }
 
@@ -944,7 +949,7 @@ namespace BF6_Voice_Switcher
             }
             else
             {
-                DlcListText.Text = "未在 Steam 库中找到该游戏的元数据，无法显示 DLC。";
+                DlcListText.Text = "未在 Steam 库中找到该游戏的元数据（可能通过 EA 平台安装），无法显示 Steam DLC。";
             }
 
             // 已安装配音包：按游戏目录特征扫描，在「已安装配音包」列打勾。
@@ -996,8 +1001,10 @@ namespace BF6_Voice_Switcher
         }
 
         /// <summary>
-        /// 扫描按钮：仅通过 Steam 元数据（appmanifest_*.acf）探测《战地风云6》位置并自动填写路径，
-        /// 不检查游戏内容；需随后点击「确定」才加载 DLC、已安装配音包、界面语言、当前配音语言等信息。
+        /// 扫描按钮：先按 Steam 元数据（appmanifest_*.acf）探测；找不到时再按 EA 平台线索
+        /// （注册表 Install Dir、卸载项 InstallLocation、EA 默认目录、浅层全盘扫描）探测，
+        /// 命中后自动填写路径。扫描阶段不检查游戏内容；需随后点击「确定」才加载
+        /// DLC、已安装配音包、界面语言、当前配音语言等信息。
         /// </summary>
         private void Scan_Click(object sender, RoutedEventArgs e) => PerformScan();
 
@@ -1021,7 +1028,17 @@ namespace BF6_Voice_Switcher
                     return;
                 }
 
-                // 兜底二：目录框已有有效路径时，沿用该路径（仅校验是否为游戏根目录，不检查内容）
+                // 兜底二：通过 EA 平台（EA app / Origin）的注册表与默认目录探测
+                var eaGames = EaGameLocator.FindBattlefield6();
+                if (eaGames.Count > 0)
+                {
+                    FillScannedPath(
+                        eaGames[0].GameRoot,
+                        $"已找到《战地风云6》（EA 平台 · {eaGames[0].Source}）");
+                    return;
+                }
+
+                // 兜底三：目录框已有有效路径时，沿用该路径（仅校验是否为游戏根目录，不检查内容）
                 var current = (GamePathTextBox.Text ?? string.Empty).Trim().Trim('"');
                 if (Directory.Exists(current) && DetectGameRoot(current).Ok)
                 {
@@ -1030,7 +1047,7 @@ namespace BF6_Voice_Switcher
                 }
 
                 ResetDerivedDisplays();
-                SetStatus("未在 Steam 库中找到《战地风云6》，请手动选择游戏根目录，或确认游戏已通过 Steam 安装。");
+                SetStatus("未在 Steam / EA 平台找到《战地风云6》，请手动选择游戏根目录，或确认游戏已安装。");
             }
             catch (Exception ex)
             {
