@@ -453,8 +453,10 @@ namespace DepotDownloader
             File.Move(fileStagingPath, fileFinalPath);
         }
 
-        public static async Task DownloadAppAsync(uint appId, List<(uint depotId, ulong manifestId)> depotManifestIds, string branch, string os, string arch, string language, bool lv, bool isUgc)
+        public static async Task DownloadAppAsync(uint appId, List<(uint depotId, ulong manifestId)> depotManifestIds, string branch, string os, string arch, string language, bool lv, bool isUgc, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             cdnPool = new CDNClientPool(steam3, appId);
 
             // Load our configuration data containing the depots currently installed
@@ -468,6 +470,7 @@ namespace DepotDownloader
             DepotConfigStore.LoadFromFile(Path.Combine(configPath, CONFIG_DIR, "depot.config"));
 
             await steam3?.RequestAppInfo(appId);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (!await AccountHasAccess(appId, appId))
             {
@@ -581,6 +584,7 @@ namespace DepotDownloader
 
             foreach (var (depotId, manifestId) in depotManifestIds)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var info = await GetDepotInfo(depotId, appId, manifestId, branch);
                 if (info != null)
                 {
@@ -592,7 +596,7 @@ namespace DepotDownloader
 
             try
             {
-                await DownloadSteam3Async(infos).ConfigureAwait(false);
+                await DownloadSteam3Async(infos, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -701,13 +705,17 @@ namespace DepotDownloader
             public ulong depotBytesUncompressed;
         }
 
-        private static async Task DownloadSteam3Async(List<DepotDownloadInfo> depots)
+        private static async Task DownloadSteam3Async(List<DepotDownloadInfo> depots, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             Ansi.Progress(Ansi.ProgressState.Indeterminate);
 
             await cdnPool.UpdateServerList();
+            cancellationToken.ThrowIfCancellationRequested();
 
-            var cts = new CancellationTokenSource();
+            // 与外部的取消令牌（界面「取消下载」按钮）联动，实现真正的中止。
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var downloadCounter = new GlobalDownloadCounter();
             var depotsToDownload = new List<DepotFilesData>(depots.Count);
             var allFileNamesAllDepots = new HashSet<string>();

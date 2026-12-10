@@ -71,6 +71,7 @@ namespace BF6_Voice_Switcher
         {
             _cts?.Cancel();
             _cts = new CancellationTokenSource();
+            var token = _cts.Token;
 
             _running = true;
             _success = false;
@@ -138,8 +139,8 @@ namespace BF6_Voice_Switcher
                         {
                             (_depotId, ContentDownloader.INVALID_MANIFEST_ID),
                         },
-                        "public", null, null, null, false, false);
-                }, CancellationToken.None);
+                        "public", null, null, null, false, false, token);
+                }, token);
 
                 if (_cancelRequested)
                 {
@@ -361,9 +362,8 @@ namespace BF6_Voice_Switcher
                 _cancelRequested = true;
                 CancelButton.IsEnabled = false;
                 StatusText.Text = "正在取消…";
+                // 取消只中止本次下载，保留已登录的 Steam 会话，便于下次直接下载。
                 _cts?.Cancel();
-                // DepotDownloader 没有公开的分块级取消；断开会话即可中止本次下载（下次需重新登录）。
-                DepotSession.Logout();
                 return;
             }
 
