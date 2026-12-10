@@ -115,6 +115,26 @@ namespace BF6_Voice_Switcher
 
             // 界面语言、已安装配音包等派生信息统一在点击「确定」后加载。
             ResetDerivedDisplays();
+
+            // 窗口首次显示后自动执行一次「扫描」，只负责探测并填入游戏目录、提示用户点击「确定」，
+            // 不自动加载游戏信息（不自动点「确定」）。
+            Loaded += OnWindowLoaded;
+        }
+
+        /// <summary>
+        /// 首次显示时自动扫描游戏目录；仅执行一次，避免重复探测。
+        /// </summary>
+        private void OnWindowLoaded(object sender, RoutedEventArgs e)
+        {
+            Loaded -= OnWindowLoaded;
+
+            // 用户已在路径框留有内容（例如手动填写）时不覆盖，交由用户自行点击「确定」。
+            if (!string.IsNullOrWhiteSpace((GamePathTextBox.Text ?? string.Empty).Trim().Trim('"')))
+            {
+                return;
+            }
+
+            PerformScan(auto: true);
         }
 
         /// <summary>
@@ -1082,7 +1102,11 @@ namespace BF6_Voice_Switcher
         /// </summary>
         private void Scan_Click(object sender, RoutedEventArgs e) => PerformScan();
 
-        private void PerformScan()
+        /// <summary>
+        /// 探测游戏目录并填入路径框（不加载游戏信息，需用户随后点击「确定」）。
+        /// <paramref name="auto"/> 为真表示启动时的自动扫描，此时「未找到」只给出温和提示而非报错观感。
+        /// </summary>
+        private void PerformScan(bool auto = false)
         {
             try
             {
@@ -1112,7 +1136,8 @@ namespace BF6_Voice_Switcher
                     return;
                 }
 
-                // 兜底三：目录框已有有效路径时，沿用该路径（仅校验是否为游戏根目录，不检查内容）
+                // 兜底三：目录框已有有效路径时，沿用该路径（仅校验是否为游戏根目录，不检查内容）。
+                // 自动扫描在进入本方法前已确认目录框为空，因此不会命中此分支。
                 var current = (GamePathTextBox.Text ?? string.Empty).Trim().Trim('"');
                 if (Directory.Exists(current) && DetectGameRoot(current).Ok)
                 {
@@ -1121,13 +1146,31 @@ namespace BF6_Voice_Switcher
                 }
 
                 ResetDerivedDisplays();
-                SetStatus("未在 Steam / EA 平台找到《战地风云6》，请手动选择游戏根目录，或确认游戏已安装。");
+
+                if (auto)
+                {
+                    // 启动自动扫描未命中：保持与手动一致的可操作提示，但不显示为红色错误。
+                    SetStatus("未自动找到《战地风云6》，请点击「扫描」重试或手动选择游戏根目录。");
+                }
+                else
+                {
+                    SetStatus("未在 Steam / EA 平台找到《战地风云6》，请手动选择游戏根目录，或确认游戏已安装。");
+                }
             }
             catch (Exception ex)
             {
                 AppLog.Error("扫描游戏目录时出错", ex);
                 ResetDerivedDisplays();
-                SetStatus($"扫描出错：{ex.Message}");
+
+                if (auto)
+                {
+                    // 启动自动扫描失败时不打断用户，仅提示可手动操作。
+                    SetStatus("自动扫描未能完成，请点击「扫描」重试或手动选择游戏根目录。");
+                }
+                else
+                {
+                    SetStatus($"扫描出错：{ex.Message}");
+                }
             }
         }
 
