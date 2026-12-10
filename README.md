@@ -18,7 +18,6 @@
   - **Steam 版**：读取各 Steam 库的 `appmanifest_*.acf`，并在库的 `common` 下查找 `bf6.exe`；
   - **EA 版**：读取注册表 `EA Games\<标题>` 的 `Install Dir` 与 `Locale`（界面语言）、卸载项的 `InstallLocation`、EA 默认安装目录 `%ProgramFiles%\EA Games`，最后浅层扫描固定盘查找 `bf6.exe`。
 - 点击 **「确定」** 校验路径，校验通过后会加载：
-  - 已安装的 DLC（禁区冲突 / 多人游戏 / 单人游戏）；
   - 当前游戏界面语言；
   - 已安装的配音包；
   - 当前设置文件中的配音语言。

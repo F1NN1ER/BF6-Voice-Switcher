@@ -113,7 +113,7 @@ namespace BF6_Voice_Switcher
             InitVoiceLanguageOptions();
             InitLanguagePackList();
 
-            // 界面语言、已安装配音包、游戏 DLC 等派生信息统一在点击「确定」后加载。
+            // 界面语言、已安装配音包等派生信息统一在点击「确定」后加载。
             ResetDerivedDisplays();
         }
 
@@ -1020,21 +1020,12 @@ namespace BF6_Voice_Switcher
         }
 
         /// <summary>
-        /// 点击「确定」后加载派生信息：游戏 DLC、界面语言标记、已安装配音包、当前配音语言。
+        /// 点击「确定」后加载派生信息：界面语言标记、已安装配音包、当前配音语言。
         /// </summary>
         private void LoadGameDetails(string path)
         {
             var games = SteamGameLocator.FindBattlefield6();
             _currentGame = games.FirstOrDefault(g => SamePath(g.GameRoot, path));
-
-            if (_currentGame != null)
-            {
-                ShowDlcInfo(_currentGame);
-            }
-            else
-            {
-                DlcListText.Text = "未在 Steam 库中找到该游戏的元数据，无法显示 Steam DLC。";
-            }
 
             // 已安装配音包：按游戏目录特征扫描，在「已安装配音包」列打勾。
             // 界面语言：Steam 版读 ACF 的 UserConfig.language；EA 版读 EA App 注册表的 Locale。
@@ -1055,7 +1046,6 @@ namespace BF6_Voice_Switcher
         {
             _gameDetailsLoaded = false;
             _currentGame = null;
-            DlcListText.Text = string.Empty;
             LanguagePackList.ItemsSource = BuildLanguagePackList(string.Empty);
             UpdateLanguagePackButtons();
             ResetVoiceLanguageDisplay();
@@ -1088,7 +1078,7 @@ namespace BF6_Voice_Switcher
         /// 扫描按钮：先按 Steam 元数据（appmanifest_*.acf）探测；找不到时再按 EA 平台线索
         /// （注册表 Install Dir、卸载项 InstallLocation、EA 默认目录、浅层全盘扫描）探测，
         /// 命中后自动填写路径。扫描阶段不检查游戏内容；需随后点击「确定」才加载
-        /// DLC、已安装配音包、界面语言、当前配音语言等信息。
+        /// 已安装配音包、界面语言、当前配音语言等信息。
         /// </summary>
         private void Scan_Click(object sender, RoutedEventArgs e) => PerformScan();
 
@@ -1171,32 +1161,6 @@ namespace BF6_Voice_Switcher
             }
 
             return (true, $"已识别为《战地风云6》游戏目录。 检测到：{string.Join("、", detail)}");
-        }
-
-        /// <summary>
-        /// 在下方分行显示已安装 DLC（名称按已知 AppID 映射，未命中显示未安装/已禁用）。
-        /// </summary>
-        private void ShowDlcInfo(SteamGameInfo game)
-        {
-            var known = new (string Id, string Name)[]
-            {
-                ("3348420", "禁区冲突"),
-                ("3348440", "多人游戏"),
-                ("3348480", "单人游戏"),
-            };
-
-            var lines = new List<string>();
-            foreach (var (id, name) in known)
-            {
-                var state = game.InstalledDlcIds.Contains(id, StringComparer.OrdinalIgnoreCase)
-                    ? "已安装"
-                    : game.DisabledDlcIds.Contains(id, StringComparer.OrdinalIgnoreCase)
-                        ? "已禁用"
-                        : "未安装";
-                lines.Add($"{id}  {name}  {state}");
-            }
-
-            DlcListText.Text = string.Join(Environment.NewLine, lines);
         }
 
         private void SetStatus(string message)

@@ -13,8 +13,6 @@ namespace BF6_Voice_Switcher.Services.Locator
         public string InstallDir { get; init; } = "";
         public string GameRoot { get; init; } = "";
         public string Executable { get; init; } = "";
-        public IReadOnlyList<string> InstalledDlcIds { get; init; } = Array.Empty<string>();
-        public IReadOnlyList<string> DisabledDlcIds { get; init; } = Array.Empty<string>();
     }
 
     /// <summary>
@@ -115,17 +113,6 @@ namespace BF6_Voice_Switcher.Services.Locator
             var executables = GetValues(tokens, "executable");
             var language = GetValue(tokens, "language") ?? "";
 
-            // DLC：
-            // InstalledDepots 里的 dlcappid = 已安装；
-            // UserConfig.DisabledDLC = 已拥有但禁用
-            var installedDlc = GetValues(tokens, "dlcappid")
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            var disabledDlc = (GetValue(tokens, "DisabledDLC") ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
             if (string.IsNullOrWhiteSpace(installDir))
             {
                 return null;
@@ -166,8 +153,6 @@ namespace BF6_Voice_Switcher.Services.Locator
                 InstallDir = installDir,
                 GameRoot = root,
                 Executable = exeFull,
-                InstalledDlcIds = installedDlc,
-                DisabledDlcIds = disabledDlc,
             };
         }
 

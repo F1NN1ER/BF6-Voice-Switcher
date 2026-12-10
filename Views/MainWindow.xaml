@@ -59,11 +59,6 @@
                     Margin="0,8,0,0"
                     Text="请选择或粘贴游戏根目录，然后点击右侧「确定」。"
                     TextWrapping="Wrap" />
-
-                <TextBlock
-                    x:Name="DlcListText"
-                    Margin="0,6,0,0"
-                    TextWrapping="Wrap" />
             </StackPanel>
         </GroupBox>
 
