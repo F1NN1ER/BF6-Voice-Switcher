@@ -1,9 +1,6 @@
 // Simplified progress reporter for in-process usage by BF6 Voice Switcher.
 // Emits machine-readable progress lines that the WPF UI parses; no console required.
 
-using System;
-using System.Threading;
-
 namespace DepotDownloader;
 
 internal static class Ansi

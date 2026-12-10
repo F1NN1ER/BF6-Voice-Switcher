@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace BF6_Voice_Switcher
+namespace BF6_Voice_Switcher.Services.Locator
 {
     internal sealed class SteamGameInfo
     {

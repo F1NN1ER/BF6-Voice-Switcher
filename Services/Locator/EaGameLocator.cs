@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Microsoft.Win32;
 
-namespace BF6_Voice_Switcher
+namespace BF6_Voice_Switcher.Services.Locator
 {
     internal sealed class EaGameInfo
     {

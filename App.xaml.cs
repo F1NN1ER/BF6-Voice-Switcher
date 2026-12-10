@@ -1,13 +1,8 @@
-using System;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 
 namespace BF6_Voice_Switcher
 {
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
     public partial class App : Application
     {
         protected override void OnStartup(StartupEventArgs e)
@@ -27,7 +22,10 @@ namespace BF6_Voice_Switcher
             base.OnExit(e);
         }
 
-        /// <summary>UI 线程未处理异常：记录日志 + 弹窗提示，并阻止进程直接崩溃。</summary>
+        /// <summary>
+        /// UI 线程未处理异常
+        /// 记录日志 + 弹窗提示，并阻止进程直接崩溃。
+        /// </summary>
         private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             AppLog.Error("UI 线程未处理异常", e.Exception);
@@ -50,13 +48,19 @@ namespace BF6_Voice_Switcher
             e.Handled = true;
         }
 
-        /// <summary>非 UI 线程未处理异常：进程可能随后终止，至少把原因写进日志。</summary>
+        /// <summary>
+        /// 非 UI 线程未处理异常
+        /// 进程可能随后终止，将原因写进日志。
+        /// </summary>
         private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
             AppLog.Error("非 UI 线程未处理异常", e.ExceptionObject as Exception);
         }
 
-        /// <summary>未被观察的 Task 异常：记录并标记为已观察。</summary>
+        /// <summary>
+        /// 未被观察的 Task 异常
+        /// 记录并标记为已观察。
+        /// </summary>
         private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
         {
             AppLog.Error("未观察的后台任务异常", e.Exception);

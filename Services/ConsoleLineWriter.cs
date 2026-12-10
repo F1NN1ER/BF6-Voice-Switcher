@@ -1,9 +1,7 @@
-using System;
 using System.IO;
 using System.Text;
-using System.Threading;
 
-namespace BF6_Voice_Switcher
+namespace BF6_Voice_Switcher.Services
 {
     /// <summary>把 Console 输出按行转发给界面的 TextWriter（线程安全）。</summary>
     internal sealed class ConsoleLineWriter : TextWriter

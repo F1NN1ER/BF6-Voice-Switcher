@@ -1,4 +1,3 @@
-using System;
 using DepotDownloader;
 
 namespace BF6_Voice_Switcher

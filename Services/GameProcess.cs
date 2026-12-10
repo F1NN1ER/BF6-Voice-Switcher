@@ -1,4 +1,3 @@
-using System;
 using System.Diagnostics;
 
 namespace BF6_Voice_Switcher

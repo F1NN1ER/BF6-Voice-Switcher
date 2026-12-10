@@ -1,23 +1,17 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Navigation;
+using BF6_Voice_Switcher.Services.Locator;
 using Microsoft.Win32;
 
 namespace BF6_Voice_Switcher
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
         /// <summary>初始化/读取设置文件期间，抑制下拉框选择变化触发的写文件逻辑。</summary>
@@ -59,7 +53,6 @@ namespace BF6_Voice_Switcher
             ["spanish"] = "西班牙语（西班牙）",
             ["latam"] = "西班牙语（拉丁美洲）",
             ["swedish"] = "瑞典语",
-            ["thai"] = "泰语",
             ["turkish"] = "土耳其语",
             ["ukrainian"] = "乌克兰语",
             ["vietnamese"] = "越南语",

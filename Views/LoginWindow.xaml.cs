@@ -1,9 +1,8 @@
-using System;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using BF6_Voice_Switcher.Services;
 using DepotDownloader;
 using SteamKit2.Authentication;
 
