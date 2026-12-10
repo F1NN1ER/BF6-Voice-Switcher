@@ -1,6 +1,7 @@
-using System.Text.RegularExpressions;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using BF6_Voice_Switcher.Services;
 using DepotDownloader;
@@ -14,14 +15,8 @@ namespace BF6_Voice_Switcher
     /// </summary>
     public partial class LoginWindow : Window
     {
-        private static readonly Regex QrLineRegex =
-            new(@"^[\s█▀▄▌▐]+$", RegexOptions.Compiled);
-
-        private const string QrMarker = "Use the Steam Mobile App to sign in with this QR code:";
-
         private bool _running;
         private bool _loggedIn;
-        private bool _qrCollecting;
         private volatile bool _cancelRequested;
         private TaskCompletionSource<string>? _guardCodeTcs;
 
@@ -86,26 +81,23 @@ namespace BF6_Voice_Switcher
             _running = true;
             _cancelRequested = false;
             _loggedIn = false;
-            _qrCollecting = false;
             _guardCodeTcs = null;
             QrModeRadio.IsEnabled = false;
             PasswordModeRadio.IsEnabled = false;
             UsernameBox.IsEnabled = false;
             PasswordBox.IsEnabled = false;
-            UseCodeLoginCheckBox.IsEnabled = false;
             StartButton.IsEnabled = false;
             CancelButton.IsEnabled = true;
             GuardPanel.Visibility = Visibility.Collapsed;
             StatusText.Text = "正在连接 Steam…";
             if (useQr)
             {
-                QrTextBox.Clear();
+                QrImage.Source = null;
             }
 
             LogBox.Clear();
             var username = (UsernameBox.Text ?? string.Empty).Trim();
             var password = PasswordBox.Password ?? string.Empty;
-            var forceCodeLogin = !useQr && UseCodeLoginCheckBox.IsChecked == true;
 
             var writer = new ConsoleLineWriter(OnOutputLine);
             var oldOut = Console.Out;
@@ -113,6 +105,11 @@ namespace BF6_Voice_Switcher
             Console.SetOut(writer);
             Console.SetError(writer);
             ConsoleAuthenticator.Override = new UiAuthenticator(this);
+
+            if (useQr)
+            {
+                Steam3Session.QrCodeReady += OnQrCodeReady;
+            }
 
             try
             {
@@ -134,8 +131,8 @@ namespace BF6_Voice_Switcher
 
                     ContentDownloader.Config.UseQrCode = useQr;
                     ContentDownloader.Config.RememberPassword = false;
-                    // 账号密码模式下优先走“输入验证码”，而不是等待手机 App 确认。
-                    ContentDownloader.Config.SkipAppConfirmation = forceCodeLogin;
+                    // 账号密码登录时不再二选一：同时等待手机确认，也允许直接输入验证码。
+                    ContentDownloader.Config.SkipAppConfirmation = false;
 
                     return useQr
                         ? ContentDownloader.InitializeSteam3(null, null)
@@ -170,6 +167,7 @@ namespace BF6_Voice_Switcher
             }
             finally
             {
+                Steam3Session.QrCodeReady -= OnQrCodeReady;
                 Console.SetOut(oldOut);
                 Console.SetError(oldErr);
                 if (ConsoleAuthenticator.Override is UiAuthenticator)
@@ -182,7 +180,6 @@ namespace BF6_Voice_Switcher
                 PasswordModeRadio.IsEnabled = true;
                 UsernameBox.IsEnabled = true;
                 PasswordBox.IsEnabled = true;
-                UseCodeLoginCheckBox.IsEnabled = true;
                 StartButton.IsEnabled = !_loggedIn;
                 CancelButton.Content = _loggedIn ? "关闭" : "取消";
                 CancelButton.IsEnabled = true;
@@ -199,25 +196,6 @@ namespace BF6_Voice_Switcher
                     return;
                 }
 
-                if (raw == QrMarker)
-                {
-                    _qrCollecting = true;
-                    QrTextBox.Clear();
-                    return;
-                }
-
-                if (_qrCollecting)
-                {
-                    if (raw.Length > 8 && QrLineRegex.IsMatch(raw))
-                    {
-                        QrTextBox.AppendText(raw + Environment.NewLine);
-                        QrTextBox.ScrollToEnd();
-                        return;
-                    }
-
-                    _qrCollecting = false;
-                }
-
                 LogBox.AppendText(raw + Environment.NewLine);
                 if (LogBox.Text.Length > 20000)
                 {
@@ -228,6 +206,34 @@ namespace BF6_Voice_Switcher
                 if (raw.Contains("Disconnected", StringComparison.OrdinalIgnoreCase))
                 {
                     StatusText.Text = raw;
+                }
+            }));
+        }
+
+        /// <summary>由 SteamKit 登录回调（后台线程）触发：把二维码 PNG 字节转成位图居中显示。</summary>
+        private void OnQrCodeReady(byte[] png)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    var image = new BitmapImage();
+                    using (var stream = new MemoryStream(png))
+                    {
+                        image.BeginInit();
+                        image.CacheOption = BitmapCacheOption.OnLoad;
+                        image.StreamSource = stream;
+                        image.EndInit();
+                    }
+
+                    image.Freeze();
+                    QrImage.Source = image;
+                    StatusText.Text = "请用 Steam 手机 App 扫描二维码完成登录。";
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("显示二维码图像失败", ex);
+                    StatusText.Text = "二维码显示失败：" + ex.Message;
                 }
             }));
         }
@@ -249,24 +255,55 @@ namespace BF6_Voice_Switcher
             return tcs.Task;
         }
 
-        private void SubmitGuard_Click(object sender, RoutedEventArgs e)
+        private async void SubmitGuard_Click(object sender, RoutedEventArgs e)
         {
-            var tcs = _guardCodeTcs;
-            if (tcs == null)
-            {
-                return;
-            }
-
             var code = (GuardCodeBox.Text ?? string.Empty).Trim();
             if (code.Length == 0)
             {
                 return;
             }
 
-            _guardCodeTcs = null;
-            GuardPanel.Visibility = Visibility.Collapsed;
+            var tcs = _guardCodeTcs;
+            if (tcs != null)
+            {
+                // SteamKit 正在等待 GetDeviceCodeAsync / GetEmailCodeAsync 的返回值。
+                _guardCodeTcs = null;
+                GuardPanel.Visibility = Visibility.Collapsed;
+                StatusText.Text = "正在验证验证码…";
+                tcs.TrySetResult(code);
+                return;
+            }
+
+            // 当前处于“等待手机确认”的轮询中：直接把验证码提交给 Steam，
+            // 与手机确认并行，谁先完成都能登录成功。
+            var session = ContentDownloader.CurrentSteam3;
+            if (session == null)
+            {
+                return;
+            }
+
+            SubmitGuardButton.IsEnabled = false;
             StatusText.Text = "正在验证验证码…";
-            tcs.TrySetResult(code);
+            try
+            {
+                await session.SubmitSteamGuardCodeAsync(code);
+                GuardCodeBox.Text = string.Empty;
+                StatusText.Text = "验证码已提交，等待 Steam 确认";
+            }
+            catch (AuthenticationException ex)
+            {
+                StatusText.Text = $"验证码无效或已过期（{ex.Result}），请重新输入。";
+                GuardCodeBox.SelectAll();
+                GuardCodeBox.Focus();
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = "提交验证码失败：" + ex.Message;
+            }
+            finally
+            {
+                SubmitGuardButton.IsEnabled = true;
+            }
         }
 
         private void GuardCodeBox_KeyDown(object sender, KeyEventArgs e)
@@ -277,9 +314,17 @@ namespace BF6_Voice_Switcher
             }
         }
 
-        private void ShowDeviceConfirmation()
+        /// <summary>等待手机确认的同时，显示验证码输入框（两条路并行）。</summary>
+        private void ShowDeviceConfirmationAndCodeInput()
         {
-            Dispatcher.BeginInvoke(new Action(() => StatusText.Text = "请在 Steam 手机 App 上确认本次登录…"));
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                StatusText.Text = "请在 Steam 手机 App 上确认登录，或在下方输入 Steam 令牌验证码。";
+                GuardLabel.Text = "可输入 Steam 手机令牌验证码；也可以直接在手机 App 上确认：";
+                GuardCodeBox.Text = string.Empty;
+                GuardPanel.Visibility = Visibility.Visible;
+                GuardCodeBox.Focus();
+            }));
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
@@ -330,13 +375,8 @@ namespace BF6_Voice_Switcher
 
             public Task<bool> AcceptDeviceConfirmationAsync()
             {
-                // 强制验证码模式下拒绝“手机确认”，让 SteamKit 走验证码输入。
-                if (ContentDownloader.Config.SkipAppConfirmation)
-                {
-                    return Task.FromResult(false);
-                }
-
-                _owner.ShowDeviceConfirmation();
+                // 同时等待手机确认，并允许用户直接输入验证码（不再二选一）。
+                _owner.ShowDeviceConfirmationAndCodeInput();
                 return Task.FromResult(true);
             }
         }

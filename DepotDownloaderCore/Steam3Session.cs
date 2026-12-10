@@ -13,6 +13,12 @@ namespace DepotDownloader
 {
     class Steam3Session
     {
+        /// <summary>
+        /// 二维码挑战链接生成/刷新时在后台线程触发，参数为二维码的 PNG 图像字节。
+        /// 界面层订阅后即可把二维码作为位图显示；无订阅者时退回控制台 ASCII 字符画。
+        /// </summary>
+        public static event Action<byte[]>? QrCodeReady;
+
         public bool IsLoggedOn { get; private set; }
 
         public ReadOnlyCollection<SteamApps.LicenseListCallback.License> Licenses
@@ -47,6 +53,7 @@ namespace DepotDownloader
         int connectionBackoff;
         int seq; // more hack fixes
         AuthSession authSession;
+        CredentialsAuthSession? credentialsSession;
         readonly CancellationTokenSource abortedToken = new();
 
         // input
@@ -441,7 +448,7 @@ namespace DepotDownloader
                         try
                         {
                             _ = AccountSettingsStore.Instance.GuardData.TryGetValue(logonDetails.Username, out var guarddata);
-                            authSession = await steamClient.Authentication.BeginAuthSessionViaCredentialsAsync(new AuthSessionDetails
+                            var credentials = await steamClient.Authentication.BeginAuthSessionViaCredentialsAsync(new AuthSessionDetails
                             {
                                 DeviceFriendlyName = nameof(DepotDownloader),
                                 Username = logonDetails.Username,
@@ -450,6 +457,8 @@ namespace DepotDownloader
                                 GuardData = guarddata,
                                 Authenticator = new ConsoleAuthenticator(),
                             });
+                            credentialsSession = credentials;
+                            authSession = credentials;
                         }
                         catch (TaskCanceledException)
                         {
@@ -699,13 +708,44 @@ namespace DepotDownloader
             }
         }
 
+        /// <summary>
+        /// 在“等待手机 App 确认”的轮询期间，允许界面直接提交 Steam Guard 验证码，
+        /// 与手机确认并行进行（两者任一先完成即可登录）。
+        /// </summary>
+        public async Task SubmitSteamGuardCodeAsync(string code, bool isEmailCode = false)
+        {
+            var session = credentialsSession;
+            if (session == null)
+            {
+                throw new InvalidOperationException("当前登录会话不支持提交 Steam Guard 验证码。");
+            }
+
+            var codeType = isEmailCode
+                ? EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode
+                : EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode;
+
+            await session.SendSteamGuardCodeAsync(code, codeType);
+        }
+
         private static void DisplayQrCode(string challengeUrl)
         {
-            // Encode the link as a QR code
+            // 把挑战链接编码为二维码。使用中等纠错级别（M），对屏幕显示/拍照更稳。
             using var qrGenerator = new QRCodeGenerator();
-            var qrCodeData = qrGenerator.CreateQrCode(challengeUrl, QRCodeGenerator.ECCLevel.L);
-            using var qrCode = new AsciiQRCode(qrCodeData);
-            var qrCodeAsAsciiArt = qrCode.GetLineByLineGraphic(1, drawQuietZones: true);
+            using var qrCodeData = qrGenerator.CreateQrCode(challengeUrl, QRCodeGenerator.ECCLevel.M);
+
+            var handler = QrCodeReady;
+            if (handler != null)
+            {
+                // 生成 PNG 位图字节交给界面层显示（每个模块 10 像素）。
+                using var pngQrCode = new PngByteQRCode(qrCodeData);
+                handler(pngQrCode.GetGraphic(10));
+                Console.WriteLine("已生成二维码，请用 Steam 手机 App 扫描登录窗口中的二维码。");
+                return;
+            }
+
+            // 没有界面订阅者（例如纯控制台运行）时，退回 ASCII 字符画。
+            using var asciiQrCode = new AsciiQRCode(qrCodeData);
+            var qrCodeAsAsciiArt = asciiQrCode.GetLineByLineGraphic(1, drawQuietZones: true);
 
             Console.WriteLine("Use the Steam Mobile App to sign in with this QR code:");
 

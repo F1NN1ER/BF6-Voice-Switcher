@@ -1,4 +1,4 @@
-﻿// This file is subject to the terms and conditions defined
+// This file is subject to the terms and conditions defined
 // in file 'LICENSE', which is part of this source code package.
 
 using System.Text.RegularExpressions;
@@ -30,6 +30,8 @@ namespace DepotDownloader
         public uint? LoginID { get; set; }
 
         public bool UseQrCode { get; set; }
+
+        /// <summary>仅在没有 GUI 覆盖的纯控制台环境下生效：为 true 时不等待手机确认，直接要求输入验证码。</summary>
         public bool SkipAppConfirmation { get; set; }
     }
 }

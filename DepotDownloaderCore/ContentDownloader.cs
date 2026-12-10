@@ -28,6 +28,10 @@ namespace DepotDownloader
         public static bool IsLoggedOn => steam3 != null && steam3.IsLoggedOn;
 
         private static Steam3Session steam3;
+
+        /// <summary>当前登录会话（供界面在账号密码登录时直接提交 Steam Guard 验证码）。</summary>
+        internal static Steam3Session? CurrentSteam3 => steam3;
+
         private static CDNClientPool cdnPool;
 
         private const string DEFAULT_DOWNLOAD_DIR = "depots";

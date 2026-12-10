@@ -38,16 +38,29 @@
 
         <!--  扫码登录  -->
         <StackPanel x:Name="QrPanel" Margin="0,8,0,0">
-            <TextBox
-                x:Name="QrTextBox"
-                Height="360"
-                IsReadOnly="True"
-                AcceptsReturn="True"
-                FontFamily="Consolas"
-                FontSize="8"
-                HorizontalScrollBarVisibility="Auto"
-                VerticalScrollBarVisibility="Auto"
-                TextWrapping="NoWrap" />
+            <Border
+                Padding="10"
+                HorizontalAlignment="Center"
+                Background="White"
+                BorderBrush="#FFDDDDDD"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Image
+                    x:Name="QrImage"
+                    Width="320"
+                    Height="320"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    RenderOptions.BitmapScalingMode="NearestNeighbor"
+                    SnapsToDevicePixels="True"
+                    Stretch="Uniform" />
+            </Border>
+            <TextBlock
+                Margin="0,8,0,0"
+                HorizontalAlignment="Center"
+                Foreground="Gray"
+                Text="打开 Steam 手机 App → 确认登录，扫描上方二维码"
+                TextWrapping="Wrap" />
         </StackPanel>
 
         <!--  账号密码登录  -->
@@ -68,13 +81,8 @@
             <TextBlock
                 Margin="0,6,0,0"
                 Foreground="Gray"
-                Text="若账号启用了 Steam 令牌，登录时会在此窗口要求输入 5 位验证码。"
+                Text="若账号启用了 Steam 令牌：可直接输入 5 位验证码，也可同时在 Steam 手机 App 上确认登录，两者任一完成即可。"
                 TextWrapping="Wrap" />
-            <CheckBox
-                x:Name="UseCodeLoginCheckBox"
-                Margin="0,8,0,0"
-                IsChecked="True"
-                Content="优先输入 Steam 令牌验证码（不等待手机确认）" />
         </StackPanel>
 
         <!--  Steam Guard 验证码  -->
