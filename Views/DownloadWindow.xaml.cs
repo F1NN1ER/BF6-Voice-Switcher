@@ -47,7 +47,6 @@ namespace BF6_Voice_Switcher
             _appId = appId;
             _depotId = depotId;
             _gameRoot = gameRoot;
-            // 直接把游戏根目录作为 DepotDownloader 的安装目录，实现“直接下载进游戏”并保留增量更新状态。
             _stagingDirectory = gameRoot;
             TargetText.Text = $"Depot {depotId} → {gameRoot}";
             StatusText.Text = "选择并发下载数，点击「开始下载」。文件会直接写入游戏目录（游戏根目录会生成 .DepotDownloader 增量记录）。";
@@ -69,7 +68,7 @@ namespace BF6_Voice_Switcher
 
         private async Task StartDownloadAsync()
         {
-            _cts?.Cancel();
+            await _cts?.CancelAsync();
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
 
@@ -135,10 +134,9 @@ namespace BF6_Voice_Switcher
 
                     await ContentDownloader.DownloadAppAsync(
                         _appId,
-                        new List<(uint depotId, ulong manifestId)>
-                        {
-                            (_depotId, ContentDownloader.INVALID_MANIFEST_ID),
-                        },
+                        [
+                            (_depotId, ContentDownloader.INVALID_MANIFEST_ID)
+                        ],
                         "public", null, null, null, false, false, token);
                 }, token);
 
@@ -186,7 +184,9 @@ namespace BF6_Voice_Switcher
             }
         }
 
-        /// <summary>处理 DepotDownloader 的一行输出：字节进度或文件完成百分比。</summary>
+        /// <summary>
+        /// 处理 DepotDownloader 的单行输出：字节进度或文件完成百分比。
+        /// </summary>
         private void OnOutputLine(string raw)
         {
             Dispatcher.BeginInvoke(new Action(() =>
@@ -206,11 +206,9 @@ namespace BF6_Voice_Switcher
                     _reportedCompressed = progressMatch.Groups["compressed"].Success
                         ? long.Parse(progressMatch.Groups["compressed"].Value, CultureInfo.InvariantCulture)
                         : doneBytes;
-                    if (totalBytes > 0)
-                    {
-                        _percent = Math.Clamp(doneBytes * 100.0 / totalBytes, 0, 100);
-                        DownloadProgressBar.Value = _percent / 100.0;
-                    }
+                    if (totalBytes <= 0) return;
+                    _percent = Math.Clamp(doneBytes * 100.0 / totalBytes, 0, 100);
+                    DownloadProgressBar.Value = _percent / 100.0;
 
                     return;
                 }
@@ -218,25 +216,23 @@ namespace BF6_Voice_Switcher
                 AppendLog(raw);
 
                 var match = PercentRegex.Match(raw);
-                if (match.Success
-                    && double.TryParse(
+                if (!match.Success
+                    || !double.TryParse(
                         match.Groups["pct"].Value.Replace(",", "."),
                         NumberStyles.Any,
                         CultureInfo.InvariantCulture,
-                        out var pct))
+                        out var pct)) return;
+                if (_reportedTotal <= 0)
                 {
-                    if (_reportedTotal <= 0)
-                    {
-                        _percent = Math.Clamp(pct, 0, 100);
-                        DownloadProgressBar.Value = _percent / 100.0;
-                    }
-
-                    _completedFiles++;
-                    var file = match.Groups["file"].Value.Trim();
-                    StatusText.Text = file.Length > 0
-                        ? $"进度：{_percent:0.0}%  {file}"
-                        : $"进度：{_percent:0.0}%";
+                    _percent = Math.Clamp(pct, 0, 100);
+                    DownloadProgressBar.Value = _percent / 100.0;
                 }
+
+                _completedFiles++;
+                var file = match.Groups["file"].Value.Trim();
+                StatusText.Text = file.Length > 0
+                    ? $"进度：{_percent:0.0}%  {file}"
+                    : $"进度：{_percent:0.0}%";
             }));
         }
 
@@ -245,7 +241,7 @@ namespace BF6_Voice_Switcher
             LogBox.AppendText(line + Environment.NewLine);
             if (LogBox.Text.Length > 40000)
             {
-                LogBox.Text = LogBox.Text.Substring(LogBox.Text.Length - 30000);
+                LogBox.Text = LogBox.Text[^30000..];
             }
 
             LogBox.ScrollToEnd();
@@ -261,11 +257,9 @@ namespace BF6_Voice_Switcher
 
         private void StopStatsTimer()
         {
-            if (_statsTimer != null)
-            {
-                _statsTimer.Stop();
-                _statsTimer = null;
-            }
+            if (_statsTimer == null) return;
+            _statsTimer.Stop();
+            _statsTimer = null;
         }
 
         private void UpdateStats()
@@ -317,42 +311,24 @@ namespace BF6_Voice_Switcher
 
         private static string FormatSpeed(double bytesPerSecond)
         {
-            if (bytesPerSecond <= 0)
+            return bytesPerSecond switch
             {
-                return "—";
-            }
-
-            if (bytesPerSecond >= 1024d * 1024)
-            {
-                return $"{bytesPerSecond / (1024d * 1024):0.0} MB/s";
-            }
-
-            if (bytesPerSecond >= 1024d)
-            {
-                return $"{bytesPerSecond / 1024d:0.0} KB/s";
-            }
-
-            return $"{bytesPerSecond:0} B/s";
+                <= 0 => "—",
+                >= 1024d * 1024 => $"{bytesPerSecond / (1024d * 1024):0.0} MB/s",
+                >= 1024d => $"{bytesPerSecond / 1024d:0.0} KB/s",
+                _ => $"{bytesPerSecond:0} B/s"
+            };
         }
 
         private static string FormatBytes(double bytes)
         {
-            if (bytes >= 1024d * 1024 * 1024)
+            return bytes switch
             {
-                return $"{bytes / (1024d * 1024 * 1024):0.00} GB";
-            }
-
-            if (bytes >= 1024d * 1024)
-            {
-                return $"{bytes / (1024d * 1024):0.00} MB";
-            }
-
-            if (bytes >= 1024d)
-            {
-                return $"{bytes / 1024d:0.00} KB";
-            }
-
-            return $"{bytes:0} B";
+                >= 1024d * 1024 * 1024 => $"{bytes / (1024d * 1024 * 1024):0.00} GB",
+                >= 1024d * 1024 => $"{bytes / (1024d * 1024):0.00} MB",
+                >= 1024d => $"{bytes / 1024d:0.00} KB",
+                _ => $"{bytes:0} B"
+            };
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
