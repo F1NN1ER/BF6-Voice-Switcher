@@ -40,6 +40,10 @@ namespace BF6_Voice_Switcher
         /// <summary>第一步「确定」成功：写入共享状态并刷新第二、三步。</summary>
         private void OnGameConfirmed(object? sender, GameConfirmedEventArgs e)
         {
+            // 正确识别到游戏目录后，把日志切换到游戏目录下，并迁移旧版 AppData 日志。
+            AppLog.Info($"已确认游戏目录：{e.GameRoot}");
+            AppLog.UseGameDirectory(e.GameRoot);
+
             _session.CurrentGame = e.Game;
             _session.GameRoot = e.GameRoot;
             _session.GameDetailsLoaded = true;

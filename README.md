@@ -124,6 +124,14 @@ GstAudio.AudioLanguage <DepotId>
 - 写入后**读回校验**文件长度与目标值，任一不符即用备份自动回滚。
 - 默认仅保留最近 **3** 份备份；「清空备份」会把整个 `bak` 移入回收站。
 
+### 日志
+
+- 未识别到游戏目录时，日志暂存在 `%LOCALAPPDATA%\BF6 VoiceSwitcher\logs\app-yyyyMMdd.log`。
+- 程序启动时会把最开始的默认日志目录写入 `%TEMP%\BF6VoiceSwitcher\initial-log-dir.txt`，便于排障定位。
+- 在第一步点击「确定」正确识别游戏目录后，日志目录切换为 `游戏根目录\BF6VoiceSwitcher\logs`，并把 AppData 中的旧日志迁移过去（同名当天日志合并）。
+- 若游戏目录不可写（如安装在 `Program Files` 且无权限），会自动回退到 AppData 目录，不影响主流程。
+- 仅保留最近 **7** 天日志，超过会在启动时自动删除。
+
 ---
 
 ## 常见问题
