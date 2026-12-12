@@ -520,22 +520,29 @@ namespace DepotDownloader
                         logonDetails.Password = null;
                         logonDetails.AccessToken = result.RefreshToken;
 
-                        if (result.NewGuardData != null)
+                        // 本程序固定 RememberPassword = false：刷新令牌与 Steam Guard 数据只在
+                        // 本次登录的内存会话中使用，绝不写入磁盘（account.config），
+                        // 避免可长期复用的登录凭据遗留在本机被其他进程读取。
+                        // 只有显式开启“记住密码”时才持久化（当前 GUI 未启用该路径）。
+                        if (ContentDownloader.Config.RememberPassword)
                         {
-                            AccountSettingsStore.Instance.GuardData[result.AccountName] = result.NewGuardData;
-
-                            if (ContentDownloader.Config.UseQrCode)
+                            if (result.NewGuardData != null)
                             {
-                                Console.WriteLine($"Success! Next time you can login with -username {result.AccountName} -remember-password instead of -qr.");
-                            }
-                        }
-                        else
-                        {
-                            AccountSettingsStore.Instance.GuardData.Remove(result.AccountName);
-                        }
+                                AccountSettingsStore.Instance.GuardData[result.AccountName] = result.NewGuardData;
 
-                        AccountSettingsStore.Instance.LoginTokens[result.AccountName] = result.RefreshToken;
-                        AccountSettingsStore.Save();
+                                if (ContentDownloader.Config.UseQrCode)
+                                {
+                                    Console.WriteLine($"Success! Next time you can login with -username {result.AccountName} -remember-password instead of -qr.");
+                                }
+                            }
+                            else
+                            {
+                                AccountSettingsStore.Instance.GuardData.Remove(result.AccountName);
+                            }
+
+                            AccountSettingsStore.Instance.LoginTokens[result.AccountName] = result.RefreshToken;
+                            AccountSettingsStore.Save();
+                        }
                     }
                     catch (TaskCanceledException)
                     {
