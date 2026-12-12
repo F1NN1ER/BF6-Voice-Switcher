@@ -15,6 +15,7 @@
     <AssemblyTitle>BF6 Voice Switcher</AssemblyTitle>
     <Description>《战地风云6》多语言配音切换与配音包管理工具</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <InvariantGlobalization>false</InvariantGlobalization>
     <!-- 屏蔽 DepotDownloader 可空性警告 -->
     <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8620;CS8625;CS8767</NoWarn>
   </PropertyGroup>
