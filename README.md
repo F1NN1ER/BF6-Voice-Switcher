@@ -100,17 +100,16 @@
 
 ## 设置文件与数据位置
 
-《战地风云6》的设置文件（纯文本 `key value` 行）位于：
+《战地风云6》的设置文件（纯文本 `key value` 行），两种平台布局不同：
 
-```
-文档\Battlefield 6\settings\steam\
-├── PROFSAVE_profile          # 单人
-└── PROFSAVEbf6mp_profile     # 多人
-```
+- **Steam 版**：位于平台子目录 `文档\Battlefield 6\settings\steam\`
+  ```
+  PROFSAVE_profile          # 单人
+  PROFSAVEbf6mp_profile     # 多人
+  ```
+- **EA 版**：`PROFSAVE_profile` / `PROFSAVEbf6mp_profile` **直接放在 `文档\Battlefield 6\settings\` 根下**（没有 `steam/ea/origin` 子目录）。
 
-通过 EA 平台安装的版本位于同级的 `settings\ea\`（程序会依次尝试 `steam` → `ea` → `origin`）。
-
-程序会依次尝试「我的文档」、`%USERPROFILE%\Documents`、`OneDrive\Documents` 下的对应路径。
+程序会依次尝试「我的文档」、`%USERPROFILE%\Documents`、`OneDrive\Documents` 下的路径，并**优先选用实际存在 `PROFSAVE*_profile` 文件的目录**，以自动区分 Steam（`settings\steam`）与 EA（`settings`）两种布局。
 
 本工具只会修改其中的一行：
 

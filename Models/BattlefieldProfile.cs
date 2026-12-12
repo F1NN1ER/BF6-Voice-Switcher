@@ -28,10 +28,17 @@ namespace BF6_Voice_Switcher
         private static readonly string[] PlatformSubfolders = { "steam", "ea", "origin" };
 
         /// <summary>
-        /// 战地6设置目录：文档\Battlefield 6\settings\{平台}。
-        /// 先按平台优先级（steam → ea → origin），每个平台依次尝试「我的文档」、
-        /// 用户目录\Documents、OneDrive\Documents，返回第一个存在的；都不存在时返回
-        /// 我的文档\Battlefield 6\settings\steam 作为默认提示路径。
+        /// 战地6设置目录。候选来源有两类：
+        /// 1）平台子目录 文档\Battlefield 6\settings\{steam|ea|origin}（Steam 版用 settings\steam）；
+        /// 2）settings 根目录 文档\Battlefield 6\settings（EA 版会直接把 PROFSAVE* 放在这里，没有平台子目录）。
+        /// 每个根目录依次尝试「我的文档」、用户目录\Documents、OneDrive\Documents。
+        ///
+        /// 选择顺序：
+        /// A. 优先返回「实际存在 PROFSAVE*_profile 文件」的目录（先平台子目录、后 settings 根），
+        ///    以此自动区分 Steam(settings\steam) 与 EA(settings) 两种布局；
+        /// B. 尚无设置文件时退回旧逻辑：第一个存在的平台子目录；
+        /// C. 再退回：存在的 settings 根目录；
+        /// D. 全都不存在时返回 我的文档\Battlefield 6\settings\steam 作为默认提示路径。
         /// </summary>
         public static string GetSettingsDirectory()
         {
@@ -45,16 +52,33 @@ namespace BF6_Voice_Switcher
                 Path.Combine(userProfile, "OneDrive", "Documents", "Battlefield 6", "settings"),
             };
 
-            var candidates = new List<string>(roots.Length * PlatformSubfolders.Length);
+            // 平台子目录候选：按平台优先级（steam → ea → origin），每个平台依次尝试各根目录。
+            var platformCandidates = new List<string>(roots.Length * PlatformSubfolders.Length);
             foreach (var platform in PlatformSubfolders)
             {
                 foreach (var root in roots)
                 {
-                    candidates.Add(Path.Combine(root, platform));
+                    platformCandidates.Add(Path.Combine(root, platform));
                 }
             }
 
-            foreach (var candidate in candidates)
+            // settings 根目录候选：EA 版没有平台子目录，PROFSAVE* 直接位于根下，排在平台子目录之后。
+            var rootCandidates = new List<string>(roots);
+            var allCandidates = new List<string>(platformCandidates.Count + rootCandidates.Count);
+            allCandidates.AddRange(platformCandidates);
+            allCandidates.AddRange(rootCandidates);
+
+            // A. 优先返回确实包含设置文件的目录，自动区分 Steam / EA 布局。
+            foreach (var candidate in allCandidates)
+            {
+                if (ContainsProfileFile(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            // B. 还没有任何设置文件：退回旧逻辑，第一个存在的平台子目录。
+            foreach (var candidate in platformCandidates)
             {
                 if (Directory.Exists(candidate))
                 {
@@ -62,7 +86,32 @@ namespace BF6_Voice_Switcher
                 }
             }
 
-            return candidates[0];
+            // C. 再退回：存在的 settings 根目录（EA 版可能尚未生成设置文件）。
+            foreach (var candidate in rootCandidates)
+            {
+                if (Directory.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+
+            // D. 全都不存在：默认提示路径。
+            return platformCandidates[0];
+        }
+
+        /// <summary>指定目录是否实际包含单人/多人的设置文件（PROFSAVE_profile / PROFSAVEbf6mp_profile）。</summary>
+        private static bool ContainsProfileFile(string directory)
+        {
+            try
+            {
+                return Directory.Exists(directory)
+                    && (File.Exists(Path.Combine(directory, SinglePlayerProfile))
+                        || File.Exists(Path.Combine(directory, MultiplayerProfile)));
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>单人、多人两个设置文件的完整路径（顺序固定）。</summary>
