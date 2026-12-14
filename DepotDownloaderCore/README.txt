@@ -23,7 +23,9 @@ Local modifications:
   the UI can submit the code while waiting for mobile-app confirmation.
 - ContentDownloader.cs: added IsLoggedOn / CurrentSteam3 accessors for session
   reuse, and CancellationToken support in DownloadAppAsync / DownloadSteam3Async
-  so the GUI's Cancel button aborts an in-progress download.
+  so the GUI's Cancel button aborts an in-progress download. Also dispose the
+  chunk-download FileStreams when a download is cancelled or aborted (they were
+  left open, so deleting the voice pack afterwards failed with error 124).
 - Aside from the hooks above, the actual download algorithms are unchanged.
 
 If you redistribute this application, keep LICENSE and make the corresponding

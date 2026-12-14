@@ -681,13 +681,27 @@ namespace DepotDownloader
             public DepotManifest previousManifest;
             public List<DepotManifest.FileData> filteredFiles;
             public HashSet<string> allFileNames;
+            public ConcurrentBag<FileStreamData> openedFileStreamData = new();
         }
 
-        private class FileStreamData
+        private class FileStreamData : IDisposable
         {
             public FileStream fileStream;
             public SemaphoreSlim fileLock;
             public int chunksToDownload;
+            private int disposed;
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref disposed, 1) != 0)
+                {
+                    return;
+                }
+
+                fileStream?.Dispose();
+                fileStream = null;
+                fileLock?.Dispose();
+            }
         }
 
         private class GlobalDownloadCounter
@@ -980,19 +994,39 @@ namespace DepotDownloader
                 CancellationToken = cts.Token
             };
 
-            await Parallel.ForEachAsync(files, parallelOptions, async (file, cancellationToken) =>
+            try
             {
-                await Task.Yield();
-                DownloadSteam3AsyncDepotFile(cts, downloadCounter, depotFilesData, file, networkChunkQueue);
-            });
+                await Parallel.ForEachAsync(files, parallelOptions, async (file, cancellationToken) =>
+                {
+                    await Task.Yield();
+                    DownloadSteam3AsyncDepotFile(cts, downloadCounter, depotFilesData, file, networkChunkQueue);
+                });
 
-            await Parallel.ForEachAsync(networkChunkQueue, parallelOptions, async (q, cancellationToken) =>
+                await Parallel.ForEachAsync(networkChunkQueue, parallelOptions, async (q, cancellationToken) =>
+                {
+                    await DownloadSteam3AsyncDepotFileChunk(
+                        cts, downloadCounter, depotFilesData,
+                        q.fileData, q.fileStreamData, q.chunk
+                    );
+                });
+            }
+            finally
             {
-                await DownloadSteam3AsyncDepotFileChunk(
-                    cts, downloadCounter, depotFilesData,
-                    q.fileData, q.fileStreamData, q.chunk
-                );
-            });
+                // 取消下载或中途异常时，分块任务不会走到 chunksToDownload 归零的释放分支，
+                // 已打开的 FileStream 会继续占用配音包文件，之后「删除配音包」的
+                // SHFileOperation 就会返回 124（DE_INVALIDFILES）。这里统一释放。
+                foreach (var fileStreamData in depotFilesData.openedFileStreamData)
+                {
+                    try
+                    {
+                        fileStreamData.Dispose();
+                    }
+                    catch
+                    {
+                        // 清理失败不掩盖原始的取消/异常
+                    }
+                }
+            }
 
             // Check for deleted files if updating the depot.
             if (depotFilesData.previousManifest != null)
@@ -1226,6 +1260,7 @@ namespace DepotDownloader
                 fileLock = new SemaphoreSlim(1),
                 chunksToDownload = neededChunks.Count
             };
+            depotFilesData.openedFileStreamData.Add(fileStreamData);
 
             foreach (var chunk in neededChunks)
             {
@@ -1359,8 +1394,7 @@ namespace DepotDownloader
             var remainingChunks = Interlocked.Decrement(ref fileStreamData.chunksToDownload);
             if (remainingChunks == 0)
             {
-                fileStreamData.fileStream?.Dispose();
-                fileStreamData.fileLock.Dispose();
+                fileStreamData.Dispose();
             }
 
             ulong sizeDownloaded = 0;
