@@ -68,7 +68,13 @@ namespace BF6_Voice_Switcher
 
         private async Task StartDownloadAsync()
         {
-            await _cts?.CancelAsync();
+            // 首次下载时 _cts 为 null，不能直接 await（await null 会抛 NullReferenceException）。
+            // 旧写法 _cts?.Cancel() 是 void、空值安全；改成 CancelAsync 返回 Task 后必须显式判空。
+            if (_cts != null)
+            {
+                await _cts.CancelAsync();
+            }
+
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
 
