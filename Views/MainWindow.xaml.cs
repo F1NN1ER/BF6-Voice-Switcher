@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Navigation;
 using BF6_Voice_Switcher.Services;
+using BF6_Voice_Switcher.Views.UserControls;
 
 namespace BF6_Voice_Switcher
 {
@@ -31,6 +32,7 @@ namespace BF6_Voice_Switcher
             Step2View.Session = _session;
             Step2View.InfoRequested += OnInfoRequested;
             Step2View.GameDetailsChanged += OnGameDetailsChanged;
+            Step2View.VoicePackDeleted += OnVoicePackDeleted;
 
             // 第三步：需要共享上下文以判断是否已加载游戏信息。
             Step3View.Session = _session;
@@ -70,6 +72,12 @@ namespace BF6_Voice_Switcher
             }
 
             Step3View.ReloadVoiceLanguage();
+        }
+
+        /// <summary>第二步删除配音包成功：若被删除的是第三步当前选中的配音语言，则自动恢复默认（Depot 0）。</summary>
+        private void OnVoicePackDeleted(object? sender, VoicePackDeletedEventArgs e)
+        {
+            Step3View.RestoreDefaultIfVoiceLanguageSelected(e.Option.VoiceFolder);
         }
 
         /// <summary>统一弹窗，并同步到第三步提示行（保持原有行为）。</summary>

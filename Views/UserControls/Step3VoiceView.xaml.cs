@@ -41,6 +41,36 @@ namespace BF6_Voice_Switcher.Views.UserControls
         /// <summary>清空第三步显示并暂停写文件，避免未点「确定」时误改设置。</summary>
         public void Clear() => ResetVoiceLanguageDisplay();
 
+        /// <summary>
+        /// 第二步删除配音包后调用：若被删除的配音包正是第三步当前选中的配音语言，
+        /// 则自动恢复默认（Depot 0），并同步下拉框显示为「默认」。
+        /// </summary>
+        /// <param name="voiceFolder">被删除配音包对应的配音文件夹名（如 voen）。</param>
+        /// <returns>是否触发了自动恢复默认。</returns>
+        public bool RestoreDefaultIfVoiceLanguageSelected(string voiceFolder)
+        {
+            if (string.IsNullOrEmpty(voiceFolder)
+                || VoiceLanguageComboBox.SelectedItem is not VoiceLanguageOption selected
+                || !string.Equals(selected.VoiceFolder, voiceFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var defaultOption = FindDefaultOption();
+            if (defaultOption == null)
+            {
+                return false;
+            }
+
+            if (!ApplyVoiceLanguage(defaultOption, restoringDefault: true))
+            {
+                return false;
+            }
+
+            SelectVoiceLanguageOption(defaultOption);
+            return true;
+        }
+
         /// <summary>把提示文本同步到本步底部提示行（主窗口统一调用，保持原有行为）。</summary>
         public void ShowHint(string message) => VoiceLanguageHintText.Text = message;
 
@@ -184,9 +214,7 @@ namespace BF6_Voice_Switcher.Views.UserControls
                 return;
             }
 
-            var defaultOption = VoiceLanguageComboBox.Items
-                .OfType<VoiceLanguageOption>()
-                .FirstOrDefault(o => string.Equals(o.Code, "Default", StringComparison.OrdinalIgnoreCase));
+            var defaultOption = FindDefaultOption();
 
             if (defaultOption == null)
             {
@@ -197,15 +225,27 @@ namespace BF6_Voice_Switcher.Views.UserControls
             if (ApplyVoiceLanguage(defaultOption, restoringDefault: true))
             {
                 // 写入成功后同步下拉框显示为「默认」。
-                _suppressVoiceLanguageChanged = true;
-                try
-                {
-                    VoiceLanguageComboBox.SelectedItem = defaultOption;
-                }
-                finally
-                {
-                    _suppressVoiceLanguageChanged = false;
-                }
+                SelectVoiceLanguageOption(defaultOption);
+            }
+        }
+
+        /// <summary>找到「默认」配音语言选项（Depot 0）。</summary>
+        private VoiceLanguageOption? FindDefaultOption()
+            => VoiceLanguageComboBox.Items
+                .OfType<VoiceLanguageOption>()
+                .FirstOrDefault(o => string.Equals(o.Code, "Default", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>在不触发选择变化提示的情况下，把下拉框选中项设为指定配音语言。</summary>
+        private void SelectVoiceLanguageOption(VoiceLanguageOption option)
+        {
+            _suppressVoiceLanguageChanged = true;
+            try
+            {
+                VoiceLanguageComboBox.SelectedItem = option;
+            }
+            finally
+            {
+                _suppressVoiceLanguageChanged = false;
             }
         }
 
@@ -378,5 +418,14 @@ namespace BF6_Voice_Switcher.Views.UserControls
         public string Code { get; init; } = "";
 
         public string DepotId { get; init; } = "";
+
+        /// <summary>
+        /// 该配音语言对应的配音文件夹名（如 voen）。由语言代码换算（EN → voen），
+        /// 用于和第二步 LanguagePackOption.VoiceFolder 比对（两侧的显示名不完全一致）。
+        /// 「默认」没有独立配音文件夹，返回空串。
+        /// </summary>
+        public string VoiceFolder => string.Equals(Code, "Default", StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : "vo" + Code.ToLowerInvariant();
     }
 }

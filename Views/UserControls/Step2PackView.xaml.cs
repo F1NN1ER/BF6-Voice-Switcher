@@ -20,6 +20,9 @@ namespace BF6_Voice_Switcher.Views.UserControls
         /// <summary>配音包被删除/下载后，第二、三步需要按当前游戏目录重新加载。</summary>
         public event EventHandler? GameDetailsChanged;
 
+        /// <summary>配音包删除成功后触发，携带被删除的配音包（供主窗口判断是否自动恢复默认配音语言）。</summary>
+        public event EventHandler<VoicePackDeletedEventArgs>? VoicePackDeleted;
+
         /// <summary>Steam API 语言代码 → 中文名。</summary>
         private static readonly Dictionary<string, string> SteamLanguageChineseNames = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -392,6 +395,9 @@ namespace BF6_Voice_Switcher.Views.UserControls
 
             AppLog.Info($"已将配音包「{option.Name}」移入回收站，目录：{string.Join("; ", existing)}，约 {UiFormat.FormatSize(size)}。");
 
+            // 若被删除的配音包正是第三步当前选中的配音语言，交由主窗口通知第三步自动恢复默认（Depot 0）。
+            VoicePackDeleted?.Invoke(this, new VoicePackDeletedEventArgs(option));
+
             // 重新扫描，刷新「已安装配音包」列的勾选状态（并让第三步重读配音语言）。
             GameDetailsChanged?.Invoke(this, EventArgs.Empty);
 
@@ -552,5 +558,13 @@ namespace BF6_Voice_Switcher.Views.UserControls
 
         /// <summary>已安装配音包列的显示文本：已安装显示 ✓，否则为空。</summary>
         public string InstalledMark => IsVoicePackInstalled ? "✓" : "";
+    }
+
+    /// <summary>第二步删除配音包成功的事件参数：被删除的配音包选项。</summary>
+    public sealed class VoicePackDeletedEventArgs : EventArgs
+    {
+        public VoicePackDeletedEventArgs(LanguagePackOption option) => Option = option;
+
+        public LanguagePackOption Option { get; }
     }
 }
