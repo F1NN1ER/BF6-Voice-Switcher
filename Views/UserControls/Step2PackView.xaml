@@ -75,6 +75,12 @@
                         Padding="10,4"
                         Click="DeleteVoicePack_Click"
                         Content="删除配音包" />
+                    <Button
+                        x:Name="VerifyVoicePackButton"
+                        Margin="0,6,0,0"
+                        Padding="10,4"
+                        Click="VerifyVoicePack_Click"
+                        Content="验证配音包完整性" />
                 </StackPanel>
             </Grid>
         </StackPanel>

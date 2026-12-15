@@ -418,12 +418,17 @@ namespace BF6_Voice_Switcher.Views.UserControls
         }
 
         /// <summary>
-        /// 按当前选中项刷新右侧「下载/更新配音包」与「删除配音包」两个按钮的状态。
+        /// 按当前选中项刷新右侧「下载/更新配音包」「删除配音包」与「验证配音包完整性」按钮的状态。
         /// 以下情况直接禁用两个按钮：界面语言；以及没有独立配音包的语言（阿拉伯语、繁体中文，实际使用英语配音）。
         /// </summary>
         private void UpdateLanguagePackButtons()
         {
             var option = LanguagePackList.SelectedItem as LanguagePackOption;
+
+            // 「验证配音包完整性」只对已安装、有独立配音包目录的配音语言可用。
+            VerifyVoicePackButton.IsEnabled = option != null
+                && option.IsVoicePackInstalled
+                && !string.IsNullOrEmpty(option.VoiceFolder);
 
             // 界面语言：无需下载/更新或删除。
             // 无独立配音包的语言（阿拉伯语、繁体中文）使用英语配音，也没有可单独下载/删除的配音包。
@@ -441,6 +446,52 @@ namespace BF6_Voice_Switcher.Views.UserControls
 
             var isUpdate = option != null && IsUpdateTarget(option);
             DownloadVoicePackButton.Content = isUpdate ? "更新配音包" : "下载配音包";
+        }
+
+        /// <summary>
+        /// 「验证配音包完整性」按钮：读取 .DepotDownloader 的本地清单，逐 chunk 校验所选已安装配音包。
+        /// 只读，不修改文件。
+        /// </summary>
+        private void VerifyVoicePack_Click(object sender, RoutedEventArgs e)
+        {
+            if (LanguagePackList.SelectedItem is not LanguagePackOption option)
+            {
+                ShowInfo("请先在列表中选择要验证的配音包。", "未选择", MessageBoxImage.Warning);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(option.VoiceFolder))
+            {
+                ShowInfo($"「{option.Name}」没有独立的配音包（借用英语配音），无法验证。", "无法验证", MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!option.IsVoicePackInstalled)
+            {
+                ShowInfo($"未检测到「{option.Name}」的配音包（可能尚未安装），无法验证。", "未安装", MessageBoxImage.Information);
+                return;
+            }
+
+            var gameRoot = Session?.ResolveGameRoot();
+            if (gameRoot == null)
+            {
+                ShowInfo("请先在第一步选择并「确定」《战地风云6》游戏根目录，再验证配音包。", "无法验证", MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!uint.TryParse(option.DepotId, out var depotId))
+            {
+                ShowInfo("缺少有效的 Depot ID，无法验证。", "无法验证", MessageBoxImage.Warning);
+                return;
+            }
+
+            AppLog.Info($"开始验证配音包完整性：{option.Name}（Depot {option.DepotId}） → {gameRoot}。");
+
+            var verify = new VoicePackVerifyWindow(option.Name, depotId, gameRoot)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            verify.ShowDialog();
         }
 
         /// <summary>是否为需要「更新」的目标：该语言的配音包已安装，且它不是当前界面语言。</summary>
